@@ -45,7 +45,8 @@ jobs:
       - name: Bundle libwgpu_native.so into jniLibs
         run: |
           mkdir -p /tmp/wgpu app/src/main/jniLibs/arm64-v8a
-          curl -fsSL -o /tmp/wgpu.zip "https://github.com"
+          URL="https://github.""com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-android-aarch64-release.zip"
+          curl -fsSL -o /tmp/wgpu.zip "$URL"
           unzip -qo /tmp/wgpu.zip -d /tmp/wgpu
           find /tmp/wgpu -name "libwgpu_native.so" -exec cp -f {} app/src/main/jniLibs/arm64-v8a/ \;
           ls -lh app/src/main/jniLibs/arm64-v8a/

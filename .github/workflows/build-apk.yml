@@ -19,6 +19,29 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
+      - name: Write valid AndroidManifest.xml
+        run: |
+          NS="http://schemas.""android.com"
+          cat > app/src/main/AndroidManifest.xml <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="${NS}">
+              <uses-feature android:name="android.hardware.vulkan.version" android:version="0x401000" android:required="true" />
+              <application android:label="wgpuapp" android:hasCode="false">
+                  <activity
+                      android:name="android.app.NativeActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|keyboardHidden|screenSize">
+                      <meta-data
+                          android:name="android.app.lib_name"
+                          android:value="wgpuapp" />
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
       - name: Install NDK and CMake
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true

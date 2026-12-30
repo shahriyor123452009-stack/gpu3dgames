@@ -42,7 +42,7 @@ jobs:
               </application>
           </manifest>
           EOF
-      - name: Patch vertex layouts for wgpu-native v29
+      - name: Patch main.cpp for wgpu-native v29 and Android Vulkan
         run: |
           python3 - <<'PY'
           p = "app/src/main/cpp/main.cpp"
@@ -101,6 +101,12 @@ jobs:
                         "\n".join(l[10:] if l.startswith("          ") else l for l in new_sphere.splitlines()))
           s = s.replace("\n".join(l[10:] if l.startswith("          ") else l for l in old_hud.splitlines()),
                         "\n".join(l[10:] if l.startswith("          ") else l for l in new_hud.splitlines()))
+          s = s.replace("WGPUTextureFormat_Depth24Plus", "WGPUTextureFormat_Depth32Float")
+          s = s.replace("constexpr uint32_t kMaxSpheres = 250000;", "constexpr uint32_t kMaxSpheres = 100000;")
+          s = s.replace(
+              "if (!s.ready || !s.surface) return;",
+              "if (!s.ready || !s.surface || !s.spherePipeline || !s.depthView || s.spheres.empty()) return;"
+          )
           open(p, "w", encoding="utf-8").write(s)
           PY
       - name: Bundle libwgpu_native.so into jniLibs

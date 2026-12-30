@@ -104,8 +104,39 @@ jobs:
           s = s.replace("WGPUTextureFormat_Depth24Plus", "WGPUTextureFormat_Depth32Float")
           s = s.replace("constexpr uint32_t kMaxSpheres = 250000;", "constexpr uint32_t kMaxSpheres = 100000;")
           s = s.replace(
+              "depthState.depthCompare = WGPUCompareFunction_Less;",
+              "depthState.depthCompare = WGPUCompareFunction_Less;\n"
+              "    depthState.stencilFront.compare = WGPUCompareFunction_Always;\n"
+              "    depthState.stencilFront.failOp = WGPUStencilOperation_Keep;\n"
+              "    depthState.stencilFront.depthFailOp = WGPUStencilOperation_Keep;\n"
+              "    depthState.stencilFront.passOp = WGPUStencilOperation_Keep;\n"
+              "    depthState.stencilBack = depthState.stencilFront;\n"
+              "    depthState.stencilReadMask = 0xFFFFFFFFu;\n"
+              "    depthState.stencilWriteMask = 0xFFFFFFFFu;"
+          )
+          s = s.replace(
+              "spDesc.primitive.cullMode = WGPUCullMode_Back;",
+              "spDesc.primitive.frontFace = WGPUFrontFace_CCW;\n"
+              "    spDesc.primitive.cullMode = WGPUCullMode_None;"
+          )
+          s = s.replace(
+              "hpDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;",
+              "hpDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;\n"
+              "    hpDesc.primitive.frontFace = WGPUFrontFace_CCW;\n"
+              "    hpDesc.primitive.cullMode = WGPUCullMode_None;"
+          )
+          s = s.replace(
+              "WGPUDeviceDescriptor dDesc{};",
+              "WGPUDeviceDescriptor dDesc{};\n"
+              "    dDesc.uncapturedErrorCallbackInfo.callback = [](WGPUDevice const*, WGPUErrorType, WGPUStringView, void*, void*) {};"
+          )
+          s = s.replace(
               "if (!s.ready || !s.surface) return;",
               "if (!s.ready || !s.surface || !s.spherePipeline || !s.depthView || s.spheres.empty()) return;"
+          )
+          s = s.replace(
+              "if (!s.hudBoxes.empty()) {",
+              "if (!s.hudBoxes.empty() && s.hudPipeline) {"
           )
           open(p, "w", encoding="utf-8").write(s)
           PY

@@ -42,6 +42,67 @@ jobs:
               </application>
           </manifest>
           EOF
+      - name: Patch vertex layouts for wgpu-native v29
+        run: |
+          python3 - <<'PY'
+          p = "app/src/main/cpp/main.cpp"
+          s = open(p, "r", encoding="utf-8").read()
+          old_sphere = """    WGPUVertexAttribute vAttrs[2]{};
+              vAttrs[0] = {WGPUVertexFormat_Float32x3, 0, 0};
+              vAttrs[1] = {WGPUVertexFormat_Float32x3, 12, 1};
+              WGPUVertexAttribute iAttrs[2]{};
+              iAttrs[0] = {WGPUVertexFormat_Float32x4, 0, 2};
+              iAttrs[1] = {WGPUVertexFormat_Float32x4, 16, 3};
+
+              WGPUVertexBufferLayout vbLayouts[2]{};
+              vbLayouts[0] = {sizeof(SphereVertex), WGPUVertexStepMode_Vertex, 2, vAttrs};
+              vbLayouts[1] = {sizeof(SphereInstance), WGPUVertexStepMode_Instance, 2, iAttrs};"""
+          new_sphere = """    WGPUVertexAttribute vAttrs[2]{};
+              vAttrs[0].format = WGPUVertexFormat_Float32x3;
+              vAttrs[0].offset = 0;
+              vAttrs[0].shaderLocation = 0;
+              vAttrs[1].format = WGPUVertexFormat_Float32x3;
+              vAttrs[1].offset = 12;
+              vAttrs[1].shaderLocation = 1;
+              WGPUVertexAttribute iAttrs[2]{};
+              iAttrs[0].format = WGPUVertexFormat_Float32x4;
+              iAttrs[0].offset = 0;
+              iAttrs[0].shaderLocation = 2;
+              iAttrs[1].format = WGPUVertexFormat_Float32x4;
+              iAttrs[1].offset = 16;
+              iAttrs[1].shaderLocation = 3;
+
+              WGPUVertexBufferLayout vbLayouts[2]{};
+              vbLayouts[0].stepMode = WGPUVertexStepMode_Vertex;
+              vbLayouts[0].arrayStride = sizeof(SphereVertex);
+              vbLayouts[0].attributeCount = 2;
+              vbLayouts[0].attributes = vAttrs;
+              vbLayouts[1].stepMode = WGPUVertexStepMode_Instance;
+              vbLayouts[1].arrayStride = sizeof(SphereInstance);
+              vbLayouts[1].attributeCount = 2;
+              vbLayouts[1].attributes = iAttrs;"""
+          old_hud = """    WGPUVertexAttribute hudAttrs[2]{};
+              hudAttrs[0] = {WGPUVertexFormat_Float32x4, 0, 0};
+              hudAttrs[1] = {WGPUVertexFormat_Float32x4, 16, 1};
+              WGPUVertexBufferLayout hudVbLayout{sizeof(HudBox), WGPUVertexStepMode_Instance, 2, hudAttrs};"""
+          new_hud = """    WGPUVertexAttribute hudAttrs[2]{};
+              hudAttrs[0].format = WGPUVertexFormat_Float32x4;
+              hudAttrs[0].offset = 0;
+              hudAttrs[0].shaderLocation = 0;
+              hudAttrs[1].format = WGPUVertexFormat_Float32x4;
+              hudAttrs[1].offset = 16;
+              hudAttrs[1].shaderLocation = 1;
+              WGPUVertexBufferLayout hudVbLayout{};
+              hudVbLayout.stepMode = WGPUVertexStepMode_Instance;
+              hudVbLayout.arrayStride = sizeof(HudBox);
+              hudVbLayout.attributeCount = 2;
+              hudVbLayout.attributes = hudAttrs;"""
+          s = s.replace("\n".join(l[10:] if l.startswith("          ") else l for l in old_sphere.splitlines()),
+                        "\n".join(l[10:] if l.startswith("          ") else l for l in new_sphere.splitlines()))
+          s = s.replace("\n".join(l[10:] if l.startswith("          ") else l for l in old_hud.splitlines()),
+                        "\n".join(l[10:] if l.startswith("          ") else l for l in new_hud.splitlines()))
+          open(p, "w", encoding="utf-8").write(s)
+          PY
       - name: Bundle libwgpu_native.so into jniLibs
         run: |
           mkdir -p /tmp/wgpu app/src/main/jniLibs/arm64-v8a
